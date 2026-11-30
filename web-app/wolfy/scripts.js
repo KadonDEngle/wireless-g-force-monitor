@@ -7,29 +7,40 @@ let bluetooth_options = {
 const CHARACTERISTIC_UUID = "beb5483e-36e1-4688-b7f5-ea07361b26a8"
 const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
 const decoder = new TextDecoder(); // Defaults to 'utf-8'
-const encoder = new TextEncoder();
+
+
+let writer; // Variable for writing data over serial
+let port;
+const portEncoder = new TextEncoderStream();
+const portDecoder = new TextDecoderStream();
 
 let actualRpm = 0.0;
+let mountRadiusCM = 14;
+
 let currTime = prevTime = Date.now()
 let sampleRates = []
 const sampleLimit = 10
-const mountRadiusCM = 14
 
+// Connect serial port and set up I/O loop
 async function connect_Port() {
-    const port = await navigator.serial.requestPort()
+    port = await navigator.serial.requestPort()
     await port.open({ baudRate: 115200 });
-    await port.setSignals({ dataTerminalReady: true, requestToSend: false });
     console.log(port)
 
-    const port_decoder = new TextDecoderStream();
-    const reader = port_decoder.readable.getReader();
-    const rawReader = await port.readable.getReader();
+    // Set up writing to USB for later
+    // const portEncoder = new TextEncoderStream();
+    portEncoder.readable.pipeTo(port.writable);
+    writer = portEncoder.writable.getWriter();
+
+    // Prepare to read from USB
+    port.readable.pipeTo(portDecoder.writable);
+    const reader = portDecoder.readable.getReader();
+
+    // Continuosly read from USB and pull out complete messages
     let buffer = ""
     while (true) {
         try {
             while(true) {
-                const { value1, done1 } = await rawReader.read();
-                console.log(value1)
                 const { value, done } = await reader.read();
                 if(value) {
                     buffer += value
@@ -57,34 +68,30 @@ async function connect_Port() {
     }
 }
 
-
-// document.addEventListener("DOMContentLoaded", init);
-
-// function init() {
-//     console.log("HTML loaded");
-//     document.getElementById("rpmEntryBox").addEventListener('input', )
-// }
-
 function connect_BLE() {
     console.log("BLE FUNC CALLED")
     navigator.bluetooth.requestDevice(bluetooth_options)
     .then((device) => {
+        console.log("Device requested")
         return device.gatt.connect();
     })
     .then((server) => {
+        console.log("Gatt connected")
         return server.getPrimaryService(SERVICE_UUID);
     })
     .then((service) => {
+        console.log("Service found")
         return service.getCharacteristic(CHARACTERISTIC_UUID);
     })
     .then((characteristic) => {
-        console.log(characteristic)
+        console.log("Characteristic opened")
         document.getElementsByClassName("cssButton").hidden = true
         characteristic.addEventListener('characteristicvaluechanged', sensorValueChanged)
         characteristic.startNotifications();
     })
     .catch((error) => {
         console.log("Connection error");
+        console.log(error)
     })
 }
 
@@ -116,28 +123,40 @@ function updateSensorValues(data) {
     
     // Update actual RPM
     document.getElementById("rpmReading").textContent = String(actualRpm) + " RPM"
+
+    // Calculate error per sample
+    let measuredError = []
+    for (let i = 0; i < data.length; i++) {
+        const error = Math.abs(Number(data[i]) - expectedGforce);
+        measuredError.push(error);
+    }
+    let averageError = measuredError.reduce((a,b) => a + b, 0) / measuredError.length
+    averageError = Number.parseFloat(averageError).toFixed(2)
+    document.getElementById("errorReading").textContent = String(averageError) + " G"
 }
 
 async function updateRpm() {
     const newRpm = document.getElementById("rpmEntryBox").value
-        // Get a writer from the port's writable stream
-        // const writer = port.writable.getWriter();
-        
-        // // Encode the string into a Uint8Array
-        // const data = encoder.encode(String(newRpm) + "\n");
+    
+    // portEncoder.readable.pipeTo(port.writable);
+    // writer = portEncoder.writable.getWriter();
+    if(writer) {
+        try {
+            await writer.write(String(newRpm));
+            console.log("Wrote new value of " + String(newRpm) + " RPM")
+        } catch(error) {
+            console.log(error)
+        }
+    }
+    
+}
 
-        // try {
-        //     await writer.write(data);
-        //     console.log("Wrote new value of " + String(newRpm) + " RPM")
-        // } finally {
-        //     // Always release the lock so other functions can write later
-        //     writer.releaseLock();
-        // }
+function updateRadius(){
+    mountRadiusCM = document.getElementById("radiusEntryBox").value
 }
 
 
 function calculateSampleRate(previousDataTimestamp, currentDataTimestamp, numSamples) {
-    // console.log(String(previousDataTimestamp) + " -- " + String(currentDataTimestamp) + " -- " + String(numSamples) )
     const sampleRate = (currentDataTimestamp - previousDataTimestamp) / numSamples
     const sampleFreq = 1000.0 / sampleRate
     

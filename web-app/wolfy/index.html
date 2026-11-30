@@ -18,6 +18,10 @@
             <h1 class="content" id="gForceReading">0.0</h1>
         </div>
         <div class="panelItem">
+            <h2 class="header">Current Error:</h2>
+            <h1 class="content" id="errorReading">0.0</h1>
+        </div>
+        <div class="panelItem">
             <h3 class="header">Sample Rate:</h3>
             <h2 class="content" id="sampleRateReading">0.0</h2>
         </div>
@@ -31,7 +35,13 @@
                 <input id="rpmEntryBox" type="number" placeholder="RPM" value="0" step="0.1">
                 <button type="button" onclick="updateRpm()">Submit</button>
             </div>
-
+        </div>
+        <div class="panelItem">
+            <div style="display:flex; padding: 20px">
+                <h3 class="header">Set radius from center (cm): </h3>
+                <input id="radiusEntryBox" type="number" placeholder="Centimeters" value="14" step="0.1">
+                <button type="button" onclick="updateRadius()">Submit</button>
+            </div>
         </div>
         <button class="cssButton" onclick = "connect_BLE()">Connect Device</button>
         <button class="cssButton" onclick = "connect_Port()">Open Port</button>
