@@ -1,3 +1,5 @@
+//import Chart from 'chart.js/auto'
+
 let bluetooth_options = {
     filters: [
         {services: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]}
@@ -19,12 +21,12 @@ let mountRadiusCM = 14;
 
 let currTime = prevTime = Date.now()
 let sampleRates = []
-const sampleLimit = 10
+const sampleLimit = 30
 
 // Connect serial port and set up I/O loop
 async function connect_Port() {
     port = await navigator.serial.requestPort()
-    await port.open({ baudRate: 115200 });
+    await port.open({ baudRate: 9600 });
     console.log(port)
 
     // Set up writing to USB for later
@@ -137,9 +139,7 @@ function updateSensorValues(data) {
 
 async function updateRpm() {
     const newRpm = document.getElementById("rpmEntryBox").value
-    
-    // portEncoder.readable.pipeTo(port.writable);
-    // writer = portEncoder.writable.getWriter();
+
     if(writer) {
         try {
             await writer.write(String(newRpm));
@@ -158,24 +158,20 @@ function updateRadius(){
 
 function calculateSampleRate(previousDataTimestamp, currentDataTimestamp, numSamples) {
     const sampleRate = (currentDataTimestamp - previousDataTimestamp) / numSamples
-    const sampleFreq = 1000.0 / sampleRate
+    let sampleFreq;
+    sampleRate < 1 ? sampleFreq = 0 : sampleFreq = 1000.0 / sampleRate ;
+
+    if(sampleFreq > 1){
+        sampleRates.push(sampleFreq)
+    }
     
-    sampleRates.push(sampleFreq)
     sampleRates.length > sampleLimit ? sampleRates.shift() : null
-    
     const averageSampleRate = sampleRates.reduce((a, b) => a + b, 0) / sampleRates.length
+
     return Number.parseFloat(averageSampleRate).toFixed(2)
 }
 
 function calculateGfromRPM(rpm) {
-    let calculatedGforce = (1.118 * 10**-5) * mountRadiusCM * rpm**2
+    let calculatedGforce = (((2 * Math.PI * rpm**2) / 60) * mountRadiusCM) / 9.81
     return Number.parseFloat(calculatedGforce).toFixed(2)
 }
-// TODO:
-
-// Calculate sample rate from timestamp of received data, display
-// Calculate error in sensor readings and display
-
-// Send via serial: RPM (floating point terminated with \n)
-// Receive via serial: RPM
-// Calculate G-force and display
