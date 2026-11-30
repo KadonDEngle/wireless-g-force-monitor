@@ -126,15 +126,9 @@ function updateSensorValues(data) {
     // Update actual RPM
     document.getElementById("rpmReading").textContent = String(actualRpm) + " RPM"
 
-    // Calculate error per sample
-    let measuredError = []
-    for (let i = 0; i < data.length; i++) {
-        const error = Math.abs(Number(data[i]) - expectedGforce);
-        measuredError.push(error);
-    }
-    let averageError = measuredError.reduce((a,b) => a + b, 0) / measuredError.length
-    averageError = Number.parseFloat(averageError).toFixed(2)
-    document.getElementById("errorReading").textContent = String(averageError) + " G"
+    // Calculate average % error
+    const averageError = calculateError(data, expectedGforce)
+    document.getElementById("errorReading").textContent = String(averageError) + " %"
 }
 
 async function updateRpm() {
@@ -172,6 +166,25 @@ function calculateSampleRate(previousDataTimestamp, currentDataTimestamp, numSam
 }
 
 function calculateGfromRPM(rpm) {
-    let calculatedGforce = (((2 * Math.PI * rpm**2) / 60) * mountRadiusCM) / 9.81
+    let calculatedGforce = (((2 * Math.PI * rpm**2) / 60) * (mountRadiusCM / 1000)) / 9.81
     return Number.parseFloat(calculatedGforce).toFixed(2)
 }
+
+function calculateError(data, expectedGforce) {
+    // Calculate error per sample
+    let measuredError = []
+    for (let i = 0; i < data.length; i++) {
+        const error = (Math.abs(Number(data[i]) - expectedGforce) / expectedGforce);
+        const percentError = error * 100;
+        measuredError.push(percentError);
+    }
+    let averageError = measuredError.reduce((a,b) => a + b, 0) / measuredError.length
+    return Number.parseFloat(averageError).toFixed(2)
+}
+
+// TODO Add recording:
+// - elapsed time
+// - num samples
+// - expected G and measured G
+// - percent error
+// - accumulated (averaged) error
