@@ -142,7 +142,7 @@ async function updateRpm() {
 
     if(writer) {
         try {
-            await writer.write(String(newRpm));
+            await writer.write(String(newRpm) + "\n");
             console.log("Wrote new value of " + String(newRpm) + " RPM")
         } catch(error) {
             console.log(error)
