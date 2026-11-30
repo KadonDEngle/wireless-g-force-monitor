@@ -17,6 +17,7 @@ body {
 .panelItem{
     justify-content: center;
     display: flex;
+    flex-direction: row;
 }
 
 .header {
@@ -42,4 +43,14 @@ body {
     width: fit-content;
     align-self: center;
     margin: 10px;
+}
+
+.connected {
+    color:greenyellow;
+}
+.disconnected {
+    color:red
+}
+.hidden {
+    display: none;
 }

@@ -75,6 +75,7 @@ function connect_BLE() {
     navigator.bluetooth.requestDevice(bluetooth_options)
     .then((device) => {
         console.log("Device requested")
+        device.addEventListener('gattserverdisconnected', bleDisconnected);
         return device.gatt.connect();
     })
     .then((server) => {
@@ -90,6 +91,7 @@ function connect_BLE() {
         document.getElementsByClassName("cssButton").hidden = true
         characteristic.addEventListener('characteristicvaluechanged', sensorValueChanged)
         characteristic.startNotifications();
+        bleConnected();
     })
     .catch((error) => {
         console.log("Connection error");
@@ -108,6 +110,50 @@ function sensorValueChanged(event) {
 
     updateSensorValues(values)
 }
+
+function startRecording() {
+    // Toggle buttons
+
+}
+
+function stopRecording() {
+    // Toggle buttons
+}
+
+function bleConnected() {
+    // Toggle connected indicator
+    let connectionBadge = document.getElementById("connectionBadge")
+    connectionBadge.classList.add("connected")
+    connectionBadge.classList.remove("disconnected")
+    connectionBadge.textContent = "Device connected"
+    // Toggle connect button
+    let connectButton = document.getElementById("connectBtn");
+    let portButton = document.getElementById("portBtn");
+    toggleHidden(connectButton);
+    toggleHidden(portButton);
+    // Toggle Recording panel
+    let recordPanel = document.getElementById("recordingPanel");
+    toggleHidden(recordPanel);
+
+}
+
+function bleDisconnected() {
+    // Toggle connected indicator
+    let connectionBadge = document.getElementById("connectionBadge")
+    connectionBadge.classList.add("disconnected")
+    connectionBadge.classList.remove("connected")
+    connectionBadge.textContent = "Device disconnected"
+    // Toggle connect button
+    let connectButton = document.getElementById("connectBtn");
+    let portButton = document.getElementById("portBtn");
+    toggleHidden(connectButton);
+    toggleHidden(portButton);
+    // Toggle Recording panel
+    let recordPanel = document.getElementById("recordingPanel");
+    toggleHidden(recordPanel);
+}
+
+//--------- Value update functions ---------//
 
 function updateSensorValues(data) {
     // Update expected g-force
@@ -150,6 +196,7 @@ function updateRadius(){
 }
 
 
+//--------- Calculation functions ---------//
 function calculateSampleRate(previousDataTimestamp, currentDataTimestamp, numSamples) {
     const sampleRate = (currentDataTimestamp - previousDataTimestamp) / numSamples
     let sampleFreq;
@@ -182,6 +229,13 @@ function calculateError(data, expectedGforce) {
     return Number.parseFloat(averageError).toFixed(2)
 }
 
+function toggleHidden(element) {
+    if (element.classList.contains("hidden")) {
+        element.classList.remove("hidden");
+    } else {
+        element.classList.add("hidden");
+    }
+}
 // TODO Add recording:
 // - elapsed time
 // - num samples

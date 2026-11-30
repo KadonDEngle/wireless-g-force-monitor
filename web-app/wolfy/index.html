@@ -9,6 +9,18 @@
 </head>
 <body>
     <div class = "panel">
+            <div class="panelItem">
+                <p class="disconnected" id="connectionBadge">Not Connected</p>
+            </div>
+            <div id="recordingPanel" class="panelItem hidden">
+                <button onclick="startRecording()">Start recording</button>
+                <button class="hidden" onclick="endRecording()">End recording</button>
+            </div>
+    
+        <div class="panelItem">
+            <button id="connectBtn" class="cssButton" onclick = "connect_BLE()">Connect Device</button>
+            <button id="portBtn" class="cssButton" onclick = "connect_Port()">Open Port</button>
+        </div>
         <div class="panelItem">
             <h2 class="header">Expected G-force:</h2>
             <h1 class="content" id="gForceCalculation">0.0</h1>
@@ -43,8 +55,7 @@
                 <button type="button" onclick="updateRadius()">Submit</button>
             </div>
         </div>
-        <button class="cssButton" onclick = "connect_BLE()">Connect Device</button>
-        <button class="cssButton" onclick = "connect_Port()">Open Port</button>
+
     </div>
 </body>
 </html>
