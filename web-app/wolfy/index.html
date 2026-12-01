@@ -13,8 +13,7 @@
                 <p class="disconnected" id="connectionBadge">Not Connected</p>
             </div>
             <div id="recordingPanel" class="panelItem hidden">
-                <button onclick="startRecording()">Start recording</button>
-                <button class="hidden" onclick="endRecording()">End recording</button>
+                <button id="startButton" onclick="toggleRecording(this)">Start recording</button>
             </div>
     
         <div class="panelItem">

@@ -1,6 +1,9 @@
 //import Chart from 'chart.js/auto'
 
-let bluetooth_options = {
+let recordedValues;
+
+
+const bluetooth_options = {
     filters: [
         {services: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]}
     ]
@@ -19,18 +22,27 @@ const portDecoder = new TextDecoderStream();
 let actualRpm = 0.0;
 let mountRadiusCM = 14;
 
+let recording = false
+
+
+
+
 let currTime = prevTime = Date.now()
 let sampleRates = []
 const sampleLimit = 30
 
 // Connect serial port and set up I/O loop
 async function connect_Port() {
-    port = await navigator.serial.requestPort()
-    await port.open({ baudRate: 9600 });
-    console.log(port)
+    try {
+        port = await navigator.serial.requestPort()
+        await port.open({ baudRate: 9600 });
+    } catch (error) {
+        console.log(error)
+    } finally {
+        console.log("Test rig connected")
+    }
 
     // Set up writing to USB for later
-    // const portEncoder = new TextEncoderStream();
     portEncoder.readable.pipeTo(port.writable);
     writer = portEncoder.writable.getWriter();
 
@@ -72,31 +84,35 @@ async function connect_Port() {
 
 function connect_BLE() {
     console.log("BLE FUNC CALLED")
-    navigator.bluetooth.requestDevice(bluetooth_options)
-    .then((device) => {
-        console.log("Device requested")
-        device.addEventListener('gattserverdisconnected', bleDisconnected);
-        return device.gatt.connect();
-    })
-    .then((server) => {
-        console.log("Gatt connected")
-        return server.getPrimaryService(SERVICE_UUID);
-    })
-    .then((service) => {
-        console.log("Service found")
-        return service.getCharacteristic(CHARACTERISTIC_UUID);
-    })
-    .then((characteristic) => {
-        console.log("Characteristic opened")
-        document.getElementsByClassName("cssButton").hidden = true
-        characteristic.addEventListener('characteristicvaluechanged', sensorValueChanged)
-        characteristic.startNotifications();
-        bleConnected();
-    })
-    .catch((error) => {
+    try {
+        navigator.bluetooth.requestDevice(bluetooth_options)
+        .then((device) => {
+            console.log("Device requested")
+            device.addEventListener('gattserverdisconnected', bleDisconnected);
+            return device.gatt.connect();
+        })
+        .then((server) => {
+            console.log("Gatt connected")
+            return server.getPrimaryService(SERVICE_UUID);
+        })
+        .then((service) => {
+            console.log("Service found")
+            return service.getCharacteristic(CHARACTERISTIC_UUID);
+        })
+        .then((characteristic) => {
+            console.log("Characteristic opened")
+            document.getElementsByClassName("cssButton").hidden = true
+            characteristic.addEventListener('characteristicvaluechanged', sensorValueChanged)
+            characteristic.startNotifications();
+        }).then(() => {
+            bleConnected()
+        })
+    } catch(error) {
         console.log("Connection error");
         console.log(error)
-    })
+    }
+
+    
 }
 
 function sensorValueChanged(event) {
@@ -111,13 +127,36 @@ function sensorValueChanged(event) {
     updateSensorValues(values)
 }
 
-function startRecording() {
-    // Toggle buttons
+function toggleRecording(button) {
+    recording = !recording
 
-}
-
-function stopRecording() {
-    // Toggle buttons
+    if(recording) {
+        // reset values
+        recordedValues = {
+            numSamples: 0,
+            measuredValues: [],
+            expectedValues: [],
+            averageMeasuredG: 0.0,
+            averageExpectedG: 0.0,
+            averageError: 0.0,
+            startTime: Date.now(),
+            currentTime: 0,
+        }
+        button.textContent = "End recording"
+    } else {
+        button.textContent = "Start recording"
+        const results = calculatedRecordingResults()
+        console.log(
+            "Recording complete\n" +
+            "------------------------------\n" +
+            "Elapsed time - " + String(results.elapsedTime) + " seconds\n" +
+            "Number of samples recorded - " + String(results.numSamples) + " samples logged\n" +
+            "Calculated sample rate - " + String(results.sampleRate) + " Hz\n" +
+            "Average measured G-force - " + String(results.averageMeasuredG) + " Gs\n" +
+            "Average expected G-force - " + String(results.averageExpectedG) + " Gs\n" +
+            "Average error percentage - " + String(results.averageError) + "%"
+        )
+    }
 }
 
 function bleConnected() {
@@ -130,11 +169,10 @@ function bleConnected() {
     let connectButton = document.getElementById("connectBtn");
     let portButton = document.getElementById("portBtn");
     toggleHidden(connectButton);
-    toggleHidden(portButton);
+    //toggleHidden(portButton);
     // Toggle Recording panel
     let recordPanel = document.getElementById("recordingPanel");
     toggleHidden(recordPanel);
-
 }
 
 function bleDisconnected() {
@@ -175,6 +213,13 @@ function updateSensorValues(data) {
     // Calculate average % error
     const averageError = calculateError(data, expectedGforce)
     document.getElementById("errorReading").textContent = String(averageError) + " %"
+
+    if(recording) {
+        recordedValues.currentTime = currTime
+        recordedValues.numSamples += data.length
+        recordedValues.measuredValues.push(averageGforce)
+        recordedValues.expectedValues.push(expectedGforce)
+    }
 }
 
 async function updateRpm() {
@@ -229,6 +274,37 @@ function calculateError(data, expectedGforce) {
     return Number.parseFloat(averageError).toFixed(2)
 }
 
+function calculatedRecordingResults() {
+    const elapsedTime = (recordedValues.currentTime - recordedValues.startTime) / 1000
+    const sampleRate = calculateSampleRate(recordedValues.currentTime, recordedValues.startTime, recordedValues.numSamples)
+    let averageMeasuredG = recordedValues.measuredValues.reduce((a, b) => Number(a) + Number(b), 0) / recordedValues.measuredValues.length;
+    averageMeasuredG = Number.parseFloat(averageMeasuredG).toFixed(2)
+
+    let averageExpectedG = recordedValues.expectedValues.reduce((a, b) => Number(a) + Number(b), 0) / recordedValues.expectedValues.length;
+    averageExpectedG = Number.parseFloat(averageExpectedG).toFixed(2)
+
+    let measuredError = []
+    for (let i = 0; i < recordedValues.measuredValues.length; i++) {
+        const measuredValue = recordedValues.measuredValues[i]
+        const expectedValue = recordedValues.expectedValues[i]
+        const error = (Math.abs(Number(measuredValue) - Number(expectedValue)) / Number(expectedValue));
+        const percentError = error * 100;
+        measuredError.push(percentError);
+    }
+    let averageError = measuredError.reduce((a,b) => a + b, 0) / measuredError.length
+    averageError = Number.parseFloat(averageError).toFixed(2)
+
+    const results = {
+        elapsedTime: elapsedTime,
+        numSamples: recordedValues.numSamples,
+        sampleRate: sampleRate,
+        averageExpectedG: averageExpectedG,
+        averageMeasuredG: averageMeasuredG,
+        averageError: averageError
+    }
+    
+    return results
+}
 function toggleHidden(element) {
     if (element.classList.contains("hidden")) {
         element.classList.remove("hidden");
