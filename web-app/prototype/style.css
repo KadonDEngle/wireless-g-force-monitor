@@ -1,0 +1,74 @@
+body {
+    background-color: #232028;
+    display: flex;
+    justify-content: center;
+}
+
+.panel {
+    width:100%;
+    justify-content: center;
+    background-color: #232028;
+    padding: 20px;
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+}
+
+.panelItem{
+    justify-content: center;
+    display: flex;
+    flex-direction: row;
+    margin: 10px;
+}
+
+.section {
+    background-color: #16171b;
+    margin: 10px;
+    border-radius: 30px;
+}
+
+.valueDisplay{
+    margin: 10px;
+    background-color: #232028;
+    border-radius: 20px;
+    justify-content: center;
+    display: flex;
+    flex-direction: row;
+    padding: 0px 10px 0px 10px;
+}
+
+.header {
+    color:rgb(211, 211, 211);
+    margin: 10px;
+    align-content: center;
+}
+
+.content {
+    color: aliceblue
+}
+
+.cssButton {
+    background-color: #09090a;
+    border: none;
+    border-radius: 5px;
+    color: white;
+    padding: 15px 32px;
+    text-align: center;
+    text-decoration: none;
+    display: flex;
+    font-size: 16px;
+    cursor: pointer;
+    width: fit-content;
+    align-self: center;
+    margin: 10px;
+}
+
+.connected {
+    color:greenyellow;
+}
+.disconnected {
+    color:red
+}
+.hidden {
+    display: none;
+}
