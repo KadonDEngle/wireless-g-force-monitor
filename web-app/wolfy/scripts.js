@@ -148,20 +148,19 @@ function toggleRecording(button) {
             currentTime: 0,
         }
         button.textContent = "End recording"
+        document.getElementById("results").style.display = "none"
         initializeChart()
     } else {
         button.textContent = "Start recording"
         const results = calculatedRecordingResults()
-        console.log(
-            "Recording complete\n" +
-            "------------------------------\n" +
-            "Elapsed time - " + String(results.elapsedTime) + " seconds\n" +
-            "Number of samples recorded - " + String(results.numSamples) + " samples logged\n" +
-            "Calculated sample rate - " + String(results.sampleRate) + " Hz\n" +
-            "Average measured G-force - " + String(results.averageMeasuredG) + " Gs\n" +
-            "Average expected G-force - " + String(results.averageExpectedG) + " Gs\n" +
-            "Average error percentage - " + String(results.averageError) + "%"
-        )
+        document.getElementById("resultTime").textContent = String(results.elapsedTime) + " seconds"
+        document.getElementById("resultSamples").textContent = String(results.numSamples) + " samples logged"
+        document.getElementById("resultRate").textContent = String(results.sampleRate) + " Hz"
+        document.getElementById("resultMeasured").textContent =String(results.averageMeasuredG) + " Gs"
+        document.getElementById("resultExpected").textContent = String(results.averageExpectedG) + " Gs"
+        document.getElementById("resultError").textContent = String(results.averageError) + "%"
+        
+        document.getElementById("results").style.display = ""
     }
 }
 
@@ -170,6 +169,7 @@ function bleConnected() {
     let connectionBadge = document.getElementById("connectionBadge")
     connectionBadge.classList.add("connected")
     connectionBadge.classList.remove("disconnected")
+    connectionBadge.classList.remove("header")
     connectionBadge.textContent = "Device connected"
     // Toggle connect button
     let connectButton = document.getElementById("connectBtn");
@@ -184,8 +184,9 @@ function bleConnected() {
 function bleDisconnected() {
     // Toggle connected indicator
     let connectionBadge = document.getElementById("connectionBadge")
-    connectionBadge.classList.add("disconnected")
     connectionBadge.classList.remove("connected")
+    connectionBadge.classList.remove("header")
+    connectionBadge.classList.add("disconnected")
     connectionBadge.textContent = "Device disconnected"
     if(deviceConnected) {
         deviceConnected = false
