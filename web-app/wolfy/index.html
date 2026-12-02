@@ -5,53 +5,69 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document Title</title>
     <link rel="stylesheet" href="style.css">
-    <script src="scripts.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script src="scripts.js" defer></script>
 </head>
 <body>
     <div class = "panel">
+
+        
+        <div class="section">
             <div class="panelItem">
+                <div class="valueDisplay">
+                    <h2 class="header">Expected G-force:</h2>
+                    <h1 class="content" id="gForceCalculation">0.0</h1>
+                </div>
+                <div class="valueDisplay">
+                    <h2 class="header">Measured G-force:</h2>
+                    <h1 class="content" id="gForceReading">0.0</h1>
+                </div>
+                <div class="valueDisplay">
+                    <h2 class="header">Current % Error:</h2>
+                    <h1 class="content" id="errorReading">0.0</h1>
+                </div>
+            </div>
+            
+            <div class="panelItem">
+                <div class = "valueDisplay">
+                    <h3 class="header">Sample Rate:</h3>
+                    <h2 class="content" id="sampleRateReading">0.0</h2>
+                </div>
+                <div class="valueDisplay">
+                    <h3 class="header">Current RPM:</h3>
+                    <h2 class="content" id="rpmReading">0.0</h2>
+                </div>
+            </div>
+        </div>
+        <canvas id="myChart" class="hidden"></canvas>
+        <div class="section">
+            <div class="panelItem">
+                <div class="valueDisplay" >
+                    <div style="display:flex; padding: 20px">
+                        <h3 class="header">Set motor RPM: </h3>
+                        <input id="rpmEntryBox" type="number" placeholder="RPM" value="0" step="0.1">
+                        <button type="button" onclick="updateRpm()">Submit</button>
+                    </div>
+                </div>
+                <div class="valueDisplay">
+                    <div style="display:flex; padding: 20px">
+                        <h3 class="header">Set radius from center (cm): </h3>
+                        <input id="radiusEntryBox" type="number" placeholder="Centimeters" value="14" step="0.1">
+                        <button type="button" onclick="updateRadius()">Submit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class ="section">
+            <div class="panelItem ">
                 <p class="disconnected" id="connectionBadge">Not Connected</p>
             </div>
             <div id="recordingPanel" class="panelItem hidden">
                 <button id="startButton" onclick="toggleRecording(this)">Start recording</button>
             </div>
-    
-        <div class="panelItem">
-            <button id="connectBtn" class="cssButton" onclick = "connect_BLE()">Connect Device</button>
-            <button id="portBtn" class="cssButton" onclick = "connect_Port()">Open Port</button>
-        </div>
-        <div class="panelItem">
-            <h2 class="header">Expected G-force:</h2>
-            <h1 class="content" id="gForceCalculation">0.0</h1>
-        </div>
-        <div class="panelItem">
-            <h2 class="header">Measured G-force:</h2>
-            <h1 class="content" id="gForceReading">0.0</h1>
-        </div>
-        <div class="panelItem">
-            <h2 class="header">Current % Error:</h2>
-            <h1 class="content" id="errorReading">0.0</h1>
-        </div>
-        <div class="panelItem">
-            <h3 class="header">Sample Rate:</h3>
-            <h2 class="content" id="sampleRateReading">0.0</h2>
-        </div>
-        <div class="panelItem">
-            <h3 class="header">Current RPM:</h3>
-            <h2 class="content" id="rpmReading">0.0</h2>
-        </div>
-        <div class="panelItem">
-            <div style="display:flex; padding: 20px">
-                <h3 class="header">Set motor RPM: </h3>
-                <input id="rpmEntryBox" type="number" placeholder="RPM" value="0" step="0.1">
-                <button type="button" onclick="updateRpm()">Submit</button>
-            </div>
-        </div>
-        <div class="panelItem">
-            <div style="display:flex; padding: 20px">
-                <h3 class="header">Set radius from center (cm): </h3>
-                <input id="radiusEntryBox" type="number" placeholder="Centimeters" value="14" step="0.1">
-                <button type="button" onclick="updateRadius()">Submit</button>
+            <div class="panelItem">
+                <button id="connectBtn" class="cssButton" onclick = "connect_BLE()">Connect Device</button>
+                <button id="portBtn" class="cssButton" onclick = "connect_Port()">Open Port</button>
             </div>
         </div>
 

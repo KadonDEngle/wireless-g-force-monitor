@@ -18,6 +18,23 @@ body {
     justify-content: center;
     display: flex;
     flex-direction: row;
+    margin: 10px;
+}
+
+.section {
+    background-color: #16171b;
+    margin: 10px;
+    border-radius: 30px;
+}
+
+.valueDisplay{
+    margin: 10px;
+    background-color: #232028;
+    border-radius: 20px;
+    justify-content: center;
+    display: flex;
+    flex-direction: row;
+    padding: 0px 10px 0px 10px;
 }
 
 .header {
@@ -30,7 +47,7 @@ body {
     color: aliceblue
 }
 .cssButton {
-    background-color: #16171b;
+    background-color: #09090a;
     border: none;
     border-radius: 5px;
     color: white;

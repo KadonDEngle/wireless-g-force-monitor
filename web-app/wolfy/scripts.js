@@ -23,8 +23,11 @@ let actualRpm = 0.0;
 let mountRadiusCM = 14;
 
 let recording = false
-
-
+let deviceConnected = false
+let portConnected = false
+let chart;
+let chartUpdateInterval = 500;
+let chartLastUpdated;
 
 
 let currTime = prevTime = Date.now()
@@ -40,6 +43,7 @@ async function connect_Port() {
         console.log(error)
     } finally {
         console.log("Test rig connected")
+        toggleHidden(document.getElementById("portBtn"))
     }
 
     // Set up writing to USB for later
@@ -75,7 +79,7 @@ async function connect_Port() {
                 }
             }
         } catch (error) {
-            console.log(error)
+            // console.log(error)
         } finally {
             reader.releaseLock();
         }
@@ -106,6 +110,7 @@ function connect_BLE() {
             characteristic.startNotifications();
         }).then(() => {
             bleConnected()
+            deviceConnected = true
         })
     } catch(error) {
         console.log("Connection error");
@@ -143,6 +148,7 @@ function toggleRecording(button) {
             currentTime: 0,
         }
         button.textContent = "End recording"
+        initializeChart()
     } else {
         button.textContent = "Start recording"
         const results = calculatedRecordingResults()
@@ -181,14 +187,96 @@ function bleDisconnected() {
     connectionBadge.classList.add("disconnected")
     connectionBadge.classList.remove("connected")
     connectionBadge.textContent = "Device disconnected"
-    // Toggle connect button
-    let connectButton = document.getElementById("connectBtn");
-    let portButton = document.getElementById("portBtn");
-    toggleHidden(connectButton);
-    toggleHidden(portButton);
-    // Toggle Recording panel
-    let recordPanel = document.getElementById("recordingPanel");
-    toggleHidden(recordPanel);
+    if(deviceConnected) {
+        deviceConnected = false
+            // Toggle connect button
+        let connectButton = document.getElementById("connectBtn");
+        let portButton = document.getElementById("portBtn");
+        toggleHidden(connectButton);
+        toggleHidden(portButton);
+        // Toggle Recording panel
+        let recordPanel = document.getElementById("recordingPanel");
+        toggleHidden(recordPanel);
+    }
+}
+
+function initializeChart() {
+    const chartElement = document.getElementById("myChart");
+    toggleHidden(chartElement);
+    chart = new Chart(chartElement, {
+        type: 'line',
+        data: {
+        labels: [],
+        datasets: [{
+            label: 'Measured G-force',
+            data: [],
+            yAxisID: 'y'
+        }, {
+            label: 'Expected G-force',
+            data: [],
+            yAxisID: 'y'
+        }, {
+            label: 'Calculated Error',
+            data: [],
+            yAxisID: 'y1'
+        }]
+        },
+        options: {
+            animation: false, 
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Time Elapsed (s)",
+                    }
+                },
+                y: {
+                    title: {
+                        display:true,
+                        text: "G-force (G)",
+                    },
+                    position: "left", 
+                    min: 0,
+                    max: 5
+                },
+                y1: {
+                    title: {
+                        display:true,
+                        text: "Error (%)",
+                    },
+                    position: "right",
+                    min: 0.0,
+                    max: 100.0
+                }
+            }
+        }
+    }
+);
+    chartLastUpdated = Date.now()
+}
+
+function updateChart(newAverageG, newExpectedG, newError, newTime) {
+    const maxTimes = 30
+    if(chart) {
+        let measuredGData = chart.data.datasets[0].data
+        let expectedGData = chart.data.datasets[1].data
+        let errorData = chart.data.datasets[2].data
+
+        chart.data.labels.push(newTime)
+        measuredGData.push(newAverageG)
+        expectedGData.push(newExpectedG)
+        errorData.push(newError)
+        if (chart.data.labels.length > maxTimes) {
+            chart.data.labels.shift()
+            measuredGData.shift()
+            expectedGData.shift()
+            errorData.shift()
+        }
+
+        if((currTime - chartLastUpdated) > chartUpdateInterval) {
+            chart.update('none');
+        }
+    }
 }
 
 //--------- Value update functions ---------//
@@ -216,9 +304,12 @@ function updateSensorValues(data) {
 
     if(recording) {
         recordedValues.currentTime = currTime
+        recordedValues.elapsedTime = currTime - recordedValues.startTime
         recordedValues.numSamples += data.length
         recordedValues.measuredValues.push(averageGforce)
         recordedValues.expectedValues.push(expectedGforce)
+        recordedValues.averageError = Number(averageError)
+        updateChart(averageGforce, expectedGforce, Number(averageError), recordedValues.elapsedTime / 1000)
     }
 }
 
