@@ -68,7 +68,7 @@ async function connect_Port() {
                     for (const line of lines) {
                         const cleanLine = line.trim();
                         if (cleanLine) {
-                            actualRpm = Number(cleanLine).toFixed(2)
+                            actualRpm = Number(cleanLine)
                         }
                     }
                 }
@@ -349,8 +349,9 @@ function calculateSampleRate(previousDataTimestamp, currentDataTimestamp, numSam
     return Number.parseFloat(averageSampleRate).toFixed(2)
 }
 
+// DON'T ROUND ANY NUMBERS BEFORE CALCULATING
 function calculateGfromRPM(rpm) {
-    let calculatedGforce = (((2 * Math.PI * rpm**2) / 60) * (mountRadiusCM / 1000)) / 9.81
+    let calculatedGforce = (((2 * Math.PI * rpm) / 60)**2 * (mountRadiusCM / 1000)) / 9.81
     return Number.parseFloat(calculatedGforce).toFixed(2)
 }
 
