@@ -8,17 +8,17 @@
 #include <Arduino.h>
 
 //Stepper pins and config info
-#define N_STEPS 200
+#define N_STEPS 1600
 #define DIR_PIN 4
 #define STEP_PIN 5
 #define SLEEP_PIN 6
 #define RESET_PIN 7
-#define M0_PIN 0
-#define M1_PIN 1
-#define M2_PIN 2
+#define M0_PIN 10
+#define M1_PIN 9
+#define M2_PIN 8
 
-#define ACCEL_RPM_SEC 10
-#define DECEL_RPM_SEC 10
+#define ACCEL_RPM_SEC 50.0f
+#define ACCEL_RPM_CALL 10.0f
 
 #define MAX_RPM 300.0f
 #define MIN_RPM 0.0f
@@ -26,14 +26,17 @@
 //Serial Config
 #define SERIAL_BAUD 9600
 #define SER_BUF_SZ 1024
-#define SER_PRINT_PERIOD_MS 50
+#define SER_PRINT_PERIOD_MS 500
 
 char serialBuffer[SER_BUF_SZ] = {0};
 int  sbOffset;
 
 unsigned long serialPrintTime = 0;
 
-uint16_t motorRate = 0;
+float motorRate = 0.0f;
+
+float targetRate = 0.0f;
+uint16_t updateTime = 0;
 
 void timerSei() {
     TIMSK1 = 0b00000110; // Enable compare A and B interrupt
@@ -52,19 +55,67 @@ inline void setStepPeriod(uint16_t periodus) {
     sei();
 }
 
-inline void setMotorRate(uint16_t rpm) {
+void setMotorTargetSpeed(float targetRpm) {
+    targetRate = targetRpm;
+    updateTime = micros();
+}
+
+void setMotorRate(float rpm) {
+    //TODO Overflow Checking, Direction Reversing
     motorRate = rpm;
     if (rpm == 0) {
         timerCli();
     }
     else {
-        setStepPeriod(1e6f / ((float)rpm * (float)N_STEPS / 60.0));
+        setStepPeriod(1e6f / (rpm * (float)N_STEPS / 60.0));
         timerSei();
     }
 }
 
+void handleAccelFixedRate() {
+    float speed = motorRate;
+    if (motorRate < targetRate) {
+        speed += ACCEL_RPM_CALL;
+        if (speed > targetRate) {
+            speed = targetRate;
+        }
+        setMotorRate(speed);
+    }
+    //Handle deceleration
+    else if (speed > targetRate) {
+        speed -= ACCEL_RPM_CALL;
+        if (speed < targetRate) {
+            speed = targetRate;
+        }
+        setMotorRate(speed);
+    }
+}
+
+void handleAccel() {
+    float speed = motorRate;
+    uint16_t dt = micros() - updateTime;
+    updateTime += dt;
+
+    //Handle acceleration
+    if (speed < targetRate) {
+        speed += ACCEL_RPM_SEC * (float)dt * 1e-6f;
+        if (speed > targetRate) {
+            speed = targetRate;
+        }
+        setMotorRate(speed);
+    }
+    //Handle deceleration
+    else if (speed > targetRate) {
+        speed -= ACCEL_RPM_SEC * (float)dt * 1e-6f;
+        if (speed < targetRate) {
+            speed = targetRate;
+        }
+        setMotorRate(speed);
+    }
+}
+
 //Get current motor speed(in rpm)
-uint16_t getMotorSpeed() {
+float getMotorSpeed() {
     //return stepsToRpm(motor.speed());
     return motorRate;
 }
@@ -93,6 +144,13 @@ void setup() {
     digitalWrite(STEP_PIN, LOW);
     digitalWrite(DIR_PIN, LOW);
 
+    pinMode(M0_PIN, OUTPUT);
+    pinMode(M1_PIN, OUTPUT);
+    pinMode(M2_PIN, OUTPUT);
+    digitalWrite(M2_PIN, LOW);
+    digitalWrite(M1_PIN, HIGH);
+    digitalWrite(M0_PIN, HIGH);
+
     // Enable timer counter 1 for motor control
     // CTC mode, with reset on OCR1A
     noInterrupts();
@@ -115,8 +173,9 @@ void loop() {
     if (time - serialPrintTime >= SER_PRINT_PERIOD_MS) {
         Serial.println((String)getMotorSpeed());
         serialPrintTime = time;
+        handleAccelFixedRate();
     }
-    
+
     // Check for new rpm commands being sent over serial
     while (Serial.available()) {
         char byte = Serial.read();
@@ -125,11 +184,11 @@ void loop() {
         if (byte == '\n') {
             // Attempt to convert string to float
             serialBuffer[sbOffset] = '\0';
-            int newRpm = atoi(serialBuffer);
+            float newRpm = atof(serialBuffer);
 
             // Set motor to new rpm if in range, zero otherwise
             if (newRpm <= MAX_RPM && newRpm >= MIN_RPM) {
-                setMotorRate(newRpm);
+                setMotorTargetSpeed(newRpm);
             }
             else {
                 setMotorRate(0);
